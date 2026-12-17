@@ -1,0 +1,49 @@
+[project]
+name = "school-library"
+version = "0.1.0"
+description = "Digital school library for blind students."
+requires-python = ">=3.13"
+dependencies = [
+    "dj-database-url==3.1.2",
+    "django==6.1.4",
+    "django-cors-headers==4.9.0",
+    "djangorestframework==3.18.3",
+    "drf-spectacular==0.30.0",
+    "gunicorn==27.0.1",
+    "whitenoise==6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "factory-boy==3.3.3",
+    "pre-commit==4.7.0",
+    "pytest==9.2.0",
+    "pytest-django==4.14.0",
+    "ruff==0.17.7",
+    "time-machine==3.6.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py313"
+line-length = 100
+extend-exclude = ["**/migrations/*.py"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", "I", "B", "UP", "N", "S", "C4", "DJ", "SIM", "RET", "PTH", "T20", "ERA", "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["S101", "S105", "S106"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["apps", "config", "tests"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+python_files = ["test_*.py"]
+addopts = "--strict-markers --strict-config -ra"
+testpaths = ["tests"]
