@@ -10,7 +10,7 @@ Resume from here. Decisions: `docs/decisions/`. Commands and conventions: `CLAUD
 - [x] **Phase 1 — Data model**: roles module + `User.role`, Grade, Category (tree), Lesson,
   LessonResource, AccessCode; migrations, admin (with soft-delete restore), factories,
   service/selector tests.
-- [ ] **Phase 2 — Auth, roles, API conventions**: staff session login/logout, code login/logout,
+- [x] **Phase 2 — Auth, roles, API conventions**: staff session login/logout, code login/logout,
   throttling, permission classes, exception handler (422/400 shapes), pagination, OpenAPI.
 - [ ] **Phase 3 — Frontend shell**: router, layouts, shared UI primitives, API client + generated
   types, staff login and code entry screens, i18n/RTL.
@@ -38,10 +38,20 @@ Resume from here. Decisions: `docs/decisions/`. Commands and conventions: `CLAUD
 - Read-only admin with Soft delete / Restore actions (ADR 0006); user admin with soft delete.
 - 129 backend tests.
 
+## Done in Phase 2 (verified locally, ADR 0007)
+- Auth endpoints under `/api/v1/auth/` (session, login, code-login, logout) with CSRF, session
+  rotation, per-IP throttling and Arabic-digit normalization for codes.
+- Code-holder authentication re-validates the code on every request.
+- Role capabilities + permission classes; volunteers edit drafts only (object permission).
+- One exception handler (400/401/403/404/422/429/500), JSON 404/CSRF for `/api/`, pagination.
+- Staff admin follows the role matrix; principal accounts protected from assistants.
+- OpenAPI schema generates with zero warnings (tested). Manual curl run of the full flow OK.
+- 212 backend tests.
+
 ## Next
-Phase 2: staff session login/logout, access-code login/logout with throttling, DRF permission
-classes from `apps/core/roles.py`, admin rule for assistant principals, global exception handler
-(422 validation / 400 business rules, single error shape), pagination, OpenAPI docs.
+Phase 3: frontend shell — router with lazy pages and per-route error boundaries, layouts, shared UI
+primitives, one API client (CSRF + error normalization), types generated from the OpenAPI
+schema, staff login and code-entry screens, TanStack Query, i18n/RTL, MSW + axe tests.
 
 ## Known issues / open items
 - VoiceOver verification is manual (cannot run in the build environment); axe runs in tests.
