@@ -23,6 +23,9 @@ class Capability(StrEnum):
     MANAGE_STAFF = "manage_staff"  # staff accounts in the Django admin
 
 
+CAPABILITY_VALUES: tuple[str, ...] = tuple(capability.value for capability in Capability)
+
+
 _CONTENT_MANAGER = frozenset(
     {
         Capability.MANAGE_CATEGORIES,

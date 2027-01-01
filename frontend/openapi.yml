@@ -140,17 +140,33 @@ paths:
           description: ''
 components:
   schemas:
+    CapabilityEnum:
+      enum:
+      - manage_categories
+      - edit_lessons
+      - publish_lessons
+      - manage_access_codes
+      - manage_staff
+      type: string
+      description: |-
+        * `manage_categories` - manage_categories
+        * `edit_lessons` - edit_lessons
+        * `publish_lessons` - publish_lessons
+        * `manage_access_codes` - manage_access_codes
+        * `manage_staff` - manage_staff
     CodeHolderOutput:
       type: object
       properties:
         label:
           type: string
-          maxLength: 100
+          readOnly: true
         expires_at:
           type: string
           format: date-time
+          readOnly: true
           nullable: true
       required:
+      - expires_at
       - label
     CodeLoginInputRequest:
       type: object
@@ -208,14 +224,18 @@ components:
       type: object
       properties:
         kind:
-          $ref: '#/components/schemas/SessionKindEnum'
+          allOf:
+          - $ref: '#/components/schemas/SessionKindEnum'
+          readOnly: true
         user:
           allOf:
           - $ref: '#/components/schemas/StaffUserOutput'
+          readOnly: true
           nullable: true
         access_code:
           allOf:
           - $ref: '#/components/schemas/CodeHolderOutput'
+          readOnly: true
           nullable: true
       required:
       - access_code
@@ -246,16 +266,18 @@ components:
         email:
           type: string
           format: email
-          maxLength: 254
+          readOnly: true
         full_name:
           type: string
-          maxLength: 150
+          readOnly: true
         role:
-          $ref: '#/components/schemas/RoleEnum'
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
         capabilities:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/CapabilityEnum'
           readOnly: true
       required:
       - capabilities

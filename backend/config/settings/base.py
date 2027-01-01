@@ -153,6 +153,7 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "RoleEnum": "apps.core.roles.Role",
         "SessionKindEnum": ["anonymous", "staff", "code_holder"],
+        "CapabilityEnum": "apps.core.roles.CAPABILITY_VALUES",
     },
 }
 

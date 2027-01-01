@@ -1,8 +1,9 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from apps.access_codes.formatting import normalize_access_code
 from apps.access_codes.models import CODE_LENGTH, AccessCode
-from apps.core.roles import Role, capabilities_for
+from apps.core.roles import CAPABILITY_VALUES, Role, capabilities_for
 from apps.users.models import User
 
 
@@ -22,13 +23,17 @@ class CodeLoginInputSerializer(serializers.Serializer):
 
 
 class StaffUserOutputSerializer(serializers.ModelSerializer):
-    role = serializers.ChoiceField(choices=Role.choices)
+    role = serializers.ChoiceField(choices=Role.choices, read_only=True)
     capabilities = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         fields = ("public_id", "email", "full_name", "role", "capabilities")
+        read_only_fields = fields
 
+    @extend_schema_field(
+        serializers.ListField(child=serializers.ChoiceField(choices=CAPABILITY_VALUES))
+    )
     def get_capabilities(self, user: User) -> list[str]:
         return capabilities_for(user.role)
 
@@ -37,9 +42,10 @@ class CodeHolderOutputSerializer(serializers.ModelSerializer):
     class Meta:
         model = AccessCode
         fields = ("label", "expires_at")
+        read_only_fields = fields
 
 
 class SessionOutputSerializer(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=["anonymous", "staff", "code_holder"])
-    user = StaffUserOutputSerializer(allow_null=True)
-    access_code = CodeHolderOutputSerializer(allow_null=True)
+    kind = serializers.ChoiceField(choices=["anonymous", "staff", "code_holder"], read_only=True)
+    user = StaffUserOutputSerializer(allow_null=True, read_only=True)
+    access_code = CodeHolderOutputSerializer(allow_null=True, read_only=True)

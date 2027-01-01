@@ -76,10 +76,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * @description * `manage_categories` - manage_categories
+     *     * `edit_lessons` - edit_lessons
+     *     * `publish_lessons` - publish_lessons
+     *     * `manage_access_codes` - manage_access_codes
+     *     * `manage_staff` - manage_staff
+     * @enum {string}
+     */
+    CapabilityEnum:
+      | 'manage_categories'
+      | 'edit_lessons'
+      | 'publish_lessons'
+      | 'manage_access_codes'
+      | 'manage_staff';
     CodeHolderOutput: {
-      label: string;
+      readonly label: string;
       /** Format: date-time */
-      expires_at?: string | null;
+      readonly expires_at: string | null;
     };
     CodeLoginInputRequest: {
       code: string;
@@ -110,9 +124,9 @@ export interface components {
      */
     SessionKindEnum: 'anonymous' | 'staff' | 'code_holder';
     SessionOutput: {
-      kind: components['schemas']['SessionKindEnum'];
-      user: components['schemas']['StaffUserOutput'] | null;
-      access_code: components['schemas']['CodeHolderOutput'] | null;
+      readonly kind: components['schemas']['SessionKindEnum'];
+      readonly user: components['schemas']['StaffUserOutput'] | null;
+      readonly access_code: components['schemas']['CodeHolderOutput'] | null;
     };
     StaffLoginInputRequest: {
       /** Format: email */
@@ -123,10 +137,10 @@ export interface components {
       /** Format: uuid */
       readonly public_id: string;
       /** Format: email */
-      email: string;
-      full_name: string;
-      role: components['schemas']['RoleEnum'];
-      readonly capabilities: string[];
+      readonly email: string;
+      readonly full_name: string;
+      readonly role: components['schemas']['RoleEnum'];
+      readonly capabilities: components['schemas']['CapabilityEnum'][];
     };
   };
   responses: never;
