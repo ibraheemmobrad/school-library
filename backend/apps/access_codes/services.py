@@ -136,3 +136,9 @@ def access_code_restore(*, access_code: AccessCode) -> AccessCode:
     access_code.deleted_at = None
     access_code.save(update_fields=["deleted_at", "updated_at"])
     return access_code
+
+
+def access_code_record_use(*, access_code: AccessCode) -> AccessCode:
+    access_code.last_used_at = timezone.now()
+    access_code.save(update_fields=["last_used_at", "updated_at"])
+    return access_code

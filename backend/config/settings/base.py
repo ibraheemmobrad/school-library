@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "apps.users",
     "apps.library",
     "apps.access_codes",
+    "apps.authentication",
 ]
 
 MIDDLEWARE = [
@@ -114,6 +115,7 @@ CSRF_FAILURE_VIEW = "apps.core.http_errors.csrf_failure"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "apps.core.authentication.StaffSessionAuthentication",
+        "apps.access_codes.authentication.AccessCodeSessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_PAGINATION_CLASS": "apps.core.pagination.StandardPagination",
@@ -125,6 +127,21 @@ REST_FRAMEWORK = {
     # Only trust X-Forwarded-For when a known number of proxies sit in front of the app;
     # otherwise clients could spoof their IP and bypass throttling.
     "NUM_PROXIES": env_int("DJANGO_NUM_PROXIES", default=0),
+    "DEFAULT_THROTTLE_RATES": {
+        "login_burst": "5/min",
+        "login_sustained": "20/hour",
+        # Codes are short and typed by screen-reader users: allow some typos, block guessing.
+        "code_login_burst": "5/min",
+        "code_login_sustained": "30/hour",
+    },
+}
+
+# Shared by all worker processes, so throttling counts every attempt (needs createcachetable).
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
 }
 
 SPECTACULAR_SETTINGS = {

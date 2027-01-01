@@ -1,5 +1,6 @@
 """OpenAPI helpers so every endpoint documents the shared error shape."""
 
+from drf_spectacular.extensions import OpenApiAuthenticationExtension
 from drf_spectacular.utils import OpenApiResponse, inline_serializer
 from rest_framework import serializers
 
@@ -32,3 +33,11 @@ def error_responses(*status_codes: int) -> dict[int, OpenApiResponse]:
         code: OpenApiResponse(response=ErrorResponseSerializer, description=_DESCRIPTIONS[code])
         for code in status_codes
     }
+
+
+class StaffSessionScheme(OpenApiAuthenticationExtension):
+    target_class = "apps.core.authentication.StaffSessionAuthentication"
+    name = "staffSession"
+
+    def get_security_definition(self, auto_schema: object) -> dict[str, str]:
+        return {"type": "apiKey", "in": "cookie", "name": "sessionid"}
