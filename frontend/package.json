@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:api": "openapi-typescript openapi.yml -o src/shared/types/api.generated.ts && prettier --write src/shared/types/api.generated.ts"
+    "gen:api": "openapi-typescript openapi.yml -o src/shared/types/api.generated.ts && prettier --write src/shared/types/api.generated.ts",
+    "check:api-types": "openapi-typescript openapi.yml --silent | prettier --stdin-filepath src/shared/types/api.generated.ts | diff -u src/shared/types/api.generated.ts - && echo 'API types are up to date.'"
   },
   "dependencies": {
     "@hookform/resolvers": "7.1.2",

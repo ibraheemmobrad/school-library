@@ -40,6 +40,7 @@ deploy-check:
 check:
 	cd backend && uv run ruff format --check .
 	cd frontend && pnpm format:check
+	cd frontend && pnpm check:api-types
 	$(MAKE) lint
 	$(MAKE) test
 	cd backend && uv run python manage.py makemigrations --check --dry-run --settings=config.settings.test
