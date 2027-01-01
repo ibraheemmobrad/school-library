@@ -20,6 +20,7 @@ dev:
 
 migrate:
 	cd backend && uv run --env-file $(ENV_FILE) python manage.py migrate
+	cd backend && uv run --env-file $(ENV_FILE) python manage.py createcachetable
 
 test:
 	cd backend && uv run pytest
