@@ -1,0 +1,274 @@
+openapi: 3.0.3
+info:
+  title: School Library API
+  version: 1.0.0
+paths:
+  /api/v1/auth/code-login/:
+    post:
+      operationId: auth_code_login_create
+      summary: Open the library with an access code (students and parents)
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeLoginInputRequest'
+        required: true
+      security:
+      - staffSession: []
+      - accessCodeSession: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Business rule violated (`error.code` names the rule).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not allowed, or CSRF token missing (`csrf_failed`).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Validation error; `error.details` maps field names to messages.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too many requests; retry after `error.details.retry_after_seconds`.
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      summary: Staff login with email and password
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StaffLoginInputRequest'
+        required: true
+      security:
+      - staffSession: []
+      - accessCodeSession: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Business rule violated (`error.code` names the rule).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not allowed, or CSRF token missing (`csrf_failed`).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Validation error; `error.details` maps field names to messages.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Too many requests; retry after `error.details.retry_after_seconds`.
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      summary: End the current staff or code-holder session
+      tags:
+      - auth
+      security:
+      - staffSession: []
+      - accessCodeSession: []
+      responses:
+        '204':
+          description: Logged out.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not authenticated.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: Not allowed, or CSRF token missing (`csrf_failed`).
+  /api/v1/auth/session/:
+    get:
+      operationId: auth_session_retrieve
+      summary: Current session (also sets the CSRF cookie)
+      tags:
+      - auth
+      security:
+      - staffSession: []
+      - accessCodeSession: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionOutput'
+          description: ''
+components:
+  schemas:
+    CodeHolderOutput:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 100
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - label
+    CodeLoginInputRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+      required:
+      - code
+    ErrorBody:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - details
+      - message
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+      required:
+      - error
+    RoleEnum:
+      enum:
+      - principal
+      - assistant_principal
+      - supervisor
+      - volunteer
+      type: string
+      description: |-
+        * `principal` - Principal
+        * `assistant_principal` - Assistant principal
+        * `supervisor` - Supervisor
+        * `volunteer` - Volunteer
+    SessionKindEnum:
+      enum:
+      - anonymous
+      - staff
+      - code_holder
+      type: string
+      description: |-
+        * `anonymous` - anonymous
+        * `staff` - staff
+        * `code_holder` - code_holder
+    SessionOutput:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/SessionKindEnum'
+        user:
+          allOf:
+          - $ref: '#/components/schemas/StaffUserOutput'
+          nullable: true
+        access_code:
+          allOf:
+          - $ref: '#/components/schemas/CodeHolderOutput'
+          nullable: true
+      required:
+      - access_code
+      - kind
+      - user
+    StaffLoginInputRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - password
+    StaffUserOutput:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        full_name:
+          type: string
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        capabilities:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - capabilities
+      - email
+      - full_name
+      - public_id
+      - role
+  securitySchemes:
+    accessCodeSession:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    staffSession:
+      type: apiKey
+      in: cookie
+      name: sessionid
