@@ -62,7 +62,8 @@
         "emailInvalid": "اكتب بريدًا إلكترونيًا صحيحًا، مثل name@example.com.",
         "passwordRequired": "اكتب كلمة المرور."
       }
-    }
+    },
+    "logoutFailed": "تعذّر تسجيل الخروج. تحقّق من اتصالك بالإنترنت ثم حاول مرة أخرى."
   },
   "library": {
     "home": {

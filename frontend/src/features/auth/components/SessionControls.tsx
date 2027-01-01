@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 
+import { isApiError } from '@/shared/lib/api-error';
 import { paths } from '@/shared/lib/paths';
-import { Button } from '@/shared/ui';
+import { Alert, Button } from '@/shared/ui';
 
 import { useLogout } from '../api/useLogout';
 import { useSession } from '../api/useSession';
@@ -25,7 +26,13 @@ export function SessionControls() {
 
   function handleLogout() {
     logout.mutate(undefined, {
-      onSettled: () => void navigate(paths.home, { replace: true }),
+      onSuccess: () => void navigate(paths.home, { replace: true }),
+      onError: (error) => {
+        // useLogout already forgot an expired session; anything else keeps the user signed in.
+        if (isApiError(error) && error.status === 401) {
+          void navigate(paths.home, { replace: true });
+        }
+      },
     });
   }
 
@@ -40,6 +47,7 @@ export function SessionControls() {
       >
         {t('auth.logout')}
       </Button>
+      {logout.isError && <Alert tone="error">{t('auth.logoutFailed')}</Alert>}
     </div>
   );
 }

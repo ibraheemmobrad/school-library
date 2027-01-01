@@ -124,4 +124,37 @@ describe('code entry', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'تسجيل الخروج' })).not.toBeInTheDocument();
   });
+
+  it('tells the user when logout fails and keeps them signed in', async () => {
+    server.use(
+      sessionHandler(codeHolderSession),
+      http.post(`${API}/auth/logout/`, () => HttpResponse.error()),
+    );
+    const { user } = renderApp('/library');
+    await screen.findByRole('heading', { level: 1, name: 'المكتبة' });
+
+    await user.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('تعذّر تسجيل الخروج');
+    expect(screen.getByRole('heading', { level: 1, name: 'المكتبة' })).toBeInTheDocument();
+  });
+
+  it('treats an already expired session as logged out', async () => {
+    server.use(
+      sessionHandler(codeHolderSession),
+      http.post(`${API}/auth/logout/`, () => {
+        server.use(sessionHandler(anonymousSession));
+        return errorResponse(401, 'not_authenticated');
+      }),
+    );
+    const { user } = renderApp('/library');
+    await screen.findByRole('heading', { level: 1, name: 'المكتبة' });
+
+    await user.click(screen.getByRole('button', { name: 'تسجيل الخروج' }));
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'الدخول إلى المكتبة' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
