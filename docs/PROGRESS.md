@@ -12,7 +12,7 @@ Resume from here. Decisions: `docs/decisions/`. Commands and conventions: `CLAUD
   service/selector tests.
 - [x] **Phase 2 — Auth, roles, API conventions**: staff session login/logout, code login/logout,
   throttling, permission classes, exception handler (422/400 shapes), pagination, OpenAPI.
-- [ ] **Phase 3 — Frontend shell**: router, layouts, shared UI primitives, API client + generated
+- [x] **Phase 3 — Frontend shell**: router, layouts, shared UI primitives, API client + generated
   types, staff login and code entry screens, i18n/RTL.
 - [ ] **Phase 4 — Features** (vertical slices): grades & categories, lessons + publishing,
   resources, access codes, student browsing.
@@ -48,13 +48,34 @@ Resume from here. Decisions: `docs/decisions/`. Commands and conventions: `CLAUD
 - OpenAPI schema generates with zero warnings (tested). Manual curl run of the full flow OK.
 - 212 backend tests.
 
+## Done in Phase 3 (verified locally, ADR 0008)
+- Route tree with session-driven start page (`/` -> `/enter`, `/library` or `/staff`), guards,
+  lazy staff/library pages, an error boundary on every route and an accessible 404 page.
+- API client (same origin, CSRF header, `ApiError` normalization), TanStack Query client, types
+  generated from a committed OpenAPI snapshot with freshness checks in pytest and CI.
+- Code entry (accepts Arabic-Indic digits) and staff login with RHF + Zod, error summary,
+  server field errors and translated API error codes; logout clears all cached data.
+- Shared UI primitives; skip link; focus moves to the page heading after in-app navigation only.
+- 43 frontend tests (MSW, axe on every page). Browser run in Chromium against the real backend:
+  both sign-in flows, wrong code/password, throttling (429), reload keeps the session, logout,
+  axe with color contrast on every page, no horizontal scroll at 320px. That run found a focus bug
+  (load-time redirect skipped the skip link), fixed with a regression test.
+- Backend: session output fields are read-only in the schema; `capabilities` is a typed enum.
+  213 backend tests.
+
 ## Next
-Phase 3: frontend shell — router with lazy pages and per-route error boundaries, layouts, shared UI
-primitives, one API client (CSRF + error normalization), types generated from the OpenAPI
-schema, staff login and code-entry screens, TanStack Query, i18n/RTL, MSW + axe tests.
+Phase 4, vertical slices in this order: 4.1 grades and categories (staff), 4.2 lessons and
+publishing, 4.3 lesson resources, 4.4 access codes, 4.5 student browsing (code-holder visibility
+selector from ADR 0001). With the first data queries, add central 401 handling (a revoked code or
+expired session refetches the session so the guards redirect).
 
 ## Known issues / open items
-- VoiceOver verification is manual (cannot run in the build environment); axe runs in tests.
+- VoiceOver verification is manual (cannot run in the build environment); axe runs in tests and
+  in a Chromium run. Checklist to be written in Phase 5.
+- `openapi-typescript` 7.13 is marked "maintenance mode" on npm and declares a TypeScript `^5` peer;
+  it works with TypeScript 6 (generation and type check pass). Revisit in Phase 5 (ADR 0004).
+- Django's own `django.request` log records (e.g. 4xx/429 warnings) have `request_id: null`
+  because they are emitted after the request-ID middleware resets its context. Fix in Phase 5.
 - Content cannot be created from any UI until Phase 4 (admin is read-only for content).
 - Code-holder visibility selector (which lessons a code opens) is specified in ADR 0001 and will be
   implemented with the browsing slice (Phase 4).

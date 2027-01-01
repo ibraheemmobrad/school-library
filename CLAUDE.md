@@ -16,9 +16,11 @@ UI language: Arabic only. Code, comments, commits and docs: English.
 ## Stack (fixed; ask before changing)
 - Backend: Django 6.1 + DRF, drf-spectacular, django-cors-headers, WhiteNoise, dj-database-url.
 - Database: **SQLite everywhere** (ADR 0002). No PostgreSQL.
-- Frontend: React 19 + Vite + TypeScript 6 (strict), Tailwind CSS 4, i18next.
+- Frontend: React 19 + Vite + TypeScript 6 (strict), Tailwind CSS 4, i18next, React Router 8,
+  TanStack Query 5, React Hook Form + Zod 4.
 - Tooling: uv, ruff, pytest (+pytest-django, factory_boy, time-machine); pnpm, ESLint 9
-  (+jsx-a11y), Prettier, Vitest + Testing Library + axe-core. Version caps: ADR 0004.
+  (+jsx-a11y), Prettier, Vitest + Testing Library (+user-event) + axe-core + MSW, openapi-typescript.
+  Version caps: ADR 0004.
 - Add no dependency without the product owner's approval.
 
 ## Commands (run from repo root)
@@ -37,6 +39,11 @@ UI language: Arabic only. Code, comments, commits and docs: English.
 Backend-only: `cd backend && uv run pytest tests/core -q`. Dev management commands need the env
 file: `cd backend && uv run --env-file ../.env python manage.py <cmd>`.
 Tests use `config.settings.test` and need no `.env`.
+
+**API types** (ADR 0008): after changing any serializer or view schema, regenerate both files:
+`cd backend && uv run python manage.py spectacular --settings=config.settings.test --file ../frontend/openapi.yml && cd ../frontend && pnpm gen:api`.
+A backend test fails if `frontend/openapi.yml` is stale; `pnpm check:api-types` (in `make check`
+and CI) fails if `src/shared/types/api.generated.ts` is. Never edit either file by hand.
 
 ## Architecture
 ```
@@ -60,9 +67,18 @@ backend/
   apps/<domain>/  models.py, services.py (writes), selectors.py (reads), admin.py, api/
   tests/          mirrors apps; factories in tests/factories/
 frontend/src/
-  app/            router, providers, layouts
-  features/<f>/   components/, api/, hooks/, types.ts, index.ts (public API only)
-  shared/         ui/ primitives, lib/ (api client, i18n), hooks/, types/
+  app/            routes.tsx (route tree), App.tsx, providers, layouts/AppLayout (skip link,
+                  header, main, navigation focus), routes/ (error boundary, not found)
+  features/auth/  session query (authKeys), login/logout mutations, RequireSession guard,
+                  SessionRedirect, code entry and staff login pages
+  features/library, features/staff   start pages for code holders and staff (Phase 4 grows them)
+  features/<f>/   components/, api/, hooks/, pages/, types.ts, index.ts (public API only)
+  shared/lib/     api-client (only way to call the API), api-error (ApiError), query-client,
+                  form-errors (422 details -> fields), paths, route-focus, i18n, format
+  shared/ui/      Button, Input, Field, Alert, ErrorSummary, LoadingState, ErrorState,
+                  PageHeading, TextLink, SkipLink
+  shared/types/   api.generated.ts (openapi-typescript) + api.ts (`Schema<'Name'>`, `Paginated`)
+  test/           setup, msw/ (server + handlers), render-app (real routes in memory), axe
   locales/ar.json all user-facing strings
 ```
 - URLs: `/health/`, `/admin/`, `/api/v1/...`, `/api/schema/`, `/api/docs/`; every other path
@@ -93,7 +109,13 @@ frontend/src/
   OpenAPI warning.
 - Frontend: TanStack Query with key factories, one API client in `shared/lib`, RHF + Zod,
   shared/ui primitives, no hard-coded strings, logical CSS only (ESLint blocks `ml-`, `left-`, …),
-  features import each other only via `index.ts` (ESLint-enforced).
+  features import each other only via `index.ts` (ESLint-enforced). API types come from
+  `Schema<'Name'>`, never hand-written. Route paths live in `shared/lib/paths.ts`.
+- Frontend accessibility patterns (ADR 0008): every page renders one `PageHeading` (takes focus
+  after in-app navigation) and calls `usePageTitle`; forms use `Field` (label, hint and error wired
+  by `aria-describedby`), `ErrorSummary` focused on failed submit, `Alert` for non-field API
+  errors (Arabic text from `errors.<code>` in ar.json); buttons stay focusable while loading
+  (`aria-disabled`). Every async view renders loading, error, empty and success states.
 - Tests: every endpoint gets success / unauthenticated / forbidden / invalid input; list endpoints
   assert query counts; frontend queries by role/label, network mocked with MSW, axe check per page.
 - Commits: Conventional Commits, one logical change each. Never commit `.env`.

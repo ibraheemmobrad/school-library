@@ -17,6 +17,13 @@ compatible with each other.
   django-cors-headers declare up to 6.0; the test suite verifies behavior.
 - In Docker, `uv` is installed from PyPI (`pip install uv==<pin>`) so builds only depend on PyPI,
   npm and Docker Hub.
+- **openapi-typescript 7.13** declares a `typescript@^5` peer and is in maintenance mode; it
+  generates correct types with TypeScript 6 (verified by `pnpm check:api-types` and `tsc`). It
+  is a dev-only code generator, so a maintenance-mode release carries no runtime risk.
+- **MSW 3**: `onUnhandledFrame: 'error'` (renamed from `onUnhandledRequest`) makes any unmocked
+  request fail its test.
+- **TanStack Query 5.109**: `queryClient.query({ ..., staleTime: 'static' })` replaces the
+  deprecated `ensureQueryData`.
 - Python types are not checked by a type checker (none in the approved list); type hints are still
   required on every function.
 
