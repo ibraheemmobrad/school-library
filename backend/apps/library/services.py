@@ -4,20 +4,9 @@ from django.db.models.functions import Concat, Substr
 from django.utils import timezone
 
 from apps.core.exceptions import ApplicationError
-from apps.core.models import BaseModel
+from apps.core.soft_delete import require_deleted, require_not_deleted
 from apps.library.models import Category, Grade, Lesson, LessonResource
 from apps.users.models import User
-
-
-def _require_not_deleted(instance: BaseModel) -> None:
-    if instance.deleted_at is not None:
-        raise ApplicationError("already_deleted", f"{instance} is already deleted.")
-
-
-def _require_deleted(instance: BaseModel) -> None:
-    if instance.deleted_at is None:
-        raise ApplicationError("not_deleted", f"{instance} is not deleted.")
-
 
 # --- Grade ---
 
@@ -32,7 +21,7 @@ def grade_create(*, name: str, sort_order: int = 0) -> Grade:
 
 @transaction.atomic
 def grade_update(*, grade: Grade, name: str, sort_order: int) -> Grade:
-    _require_not_deleted(grade)
+    require_not_deleted(grade)
     grade.name = name
     grade.sort_order = sort_order
     grade.full_clean()
@@ -42,7 +31,7 @@ def grade_update(*, grade: Grade, name: str, sort_order: int) -> Grade:
 
 @transaction.atomic
 def grade_delete(*, grade: Grade) -> Grade:
-    _require_not_deleted(grade)
+    require_not_deleted(grade)
     if grade.categories.filter(deleted_at__isnull=True).exists():
         raise ApplicationError("grade_in_use", "Categories still use this grade.")
     if grade.access_codes.filter(deleted_at__isnull=True, revoked_at__isnull=True).exists():
@@ -54,7 +43,7 @@ def grade_delete(*, grade: Grade) -> Grade:
 
 @transaction.atomic
 def grade_restore(*, grade: Grade) -> Grade:
-    _require_deleted(grade)
+    require_deleted(grade)
     grade.deleted_at = None
     grade.full_clean()
     grade.save(update_fields=["deleted_at", "updated_at"])
@@ -142,7 +131,7 @@ def category_update(
     grade: Grade | None,
 ) -> Category:
     """Update a category; a grade change is applied to the whole subtree."""
-    _require_not_deleted(category)
+    require_not_deleted(category)
     _require_active_grade(grade)
     new_grade = _inherited_grade(parent=category.parent, grade=grade)
     grade_changed = category.grade_id != (new_grade.pk if new_grade else None)
@@ -160,7 +149,7 @@ def category_update(
 @transaction.atomic
 def category_move(*, category: Category, parent: Category | None) -> Category:
     """Move a category with its subtree under `parent` (None = root)."""
-    _require_not_deleted(category)
+    require_not_deleted(category)
     _require_active_parent(parent)
     if parent is not None and parent.path.startswith(category.path):
         raise ApplicationError("category_cycle", "A category cannot move under its own subtree.")
@@ -192,7 +181,7 @@ def category_move(*, category: Category, parent: Category | None) -> Category:
 
 @transaction.atomic
 def category_delete(*, category: Category) -> Category:
-    _require_not_deleted(category)
+    require_not_deleted(category)
     if category.children.filter(deleted_at__isnull=True).exists():
         raise ApplicationError("category_not_empty", "Delete or move the subcategories first.")
     if category.lessons.filter(deleted_at__isnull=True).exists():
@@ -206,7 +195,7 @@ def category_delete(*, category: Category) -> Category:
 
 @transaction.atomic
 def category_restore(*, category: Category) -> Category:
-    _require_deleted(category)
+    require_deleted(category)
     _require_active_parent(category.parent)
     _require_active_grade(category.grade)
     category.deleted_at = None
@@ -245,7 +234,7 @@ def lesson_create(
 def lesson_update(
     *, lesson: Lesson, category: Category, title: str, description: str, sort_order: int
 ) -> Lesson:
-    _require_not_deleted(lesson)
+    require_not_deleted(lesson)
     _require_active_category(category)
     lesson.category = category
     lesson.title = title
@@ -258,7 +247,7 @@ def lesson_update(
 
 @transaction.atomic
 def lesson_publish(*, lesson: Lesson) -> Lesson:
-    _require_not_deleted(lesson)
+    require_not_deleted(lesson)
     if lesson.is_published:
         raise ApplicationError("already_published", "This lesson is already published.")
     lesson.is_published = True
@@ -269,7 +258,7 @@ def lesson_publish(*, lesson: Lesson) -> Lesson:
 
 @transaction.atomic
 def lesson_unpublish(*, lesson: Lesson) -> Lesson:
-    _require_not_deleted(lesson)
+    require_not_deleted(lesson)
     if not lesson.is_published:
         raise ApplicationError("not_published", "This lesson is not published.")
     lesson.is_published = False
@@ -281,7 +270,7 @@ def lesson_unpublish(*, lesson: Lesson) -> Lesson:
 @transaction.atomic
 def lesson_delete(*, lesson: Lesson) -> Lesson:
     """Soft delete. Resources are kept as they are; selectors hide them with their lesson."""
-    _require_not_deleted(lesson)
+    require_not_deleted(lesson)
     lesson.deleted_at = timezone.now()
     lesson.save(update_fields=["deleted_at", "updated_at"])
     return lesson
@@ -289,7 +278,7 @@ def lesson_delete(*, lesson: Lesson) -> Lesson:
 
 @transaction.atomic
 def lesson_restore(*, lesson: Lesson) -> Lesson:
-    _require_deleted(lesson)
+    require_deleted(lesson)
     _require_active_category(lesson.category)
     lesson.deleted_at = None
     lesson.full_clean()
@@ -339,7 +328,7 @@ def lesson_resource_update(
     duration_seconds: int | None,
     sort_order: int,
 ) -> LessonResource:
-    _require_not_deleted(resource)
+    require_not_deleted(resource)
     _require_active_lesson(resource.lesson)
     resource.kind = kind
     resource.title = title
@@ -353,7 +342,7 @@ def lesson_resource_update(
 
 @transaction.atomic
 def lesson_resource_delete(*, resource: LessonResource) -> LessonResource:
-    _require_not_deleted(resource)
+    require_not_deleted(resource)
     resource.deleted_at = timezone.now()
     resource.save(update_fields=["deleted_at", "updated_at"])
     return resource
@@ -361,7 +350,7 @@ def lesson_resource_delete(*, resource: LessonResource) -> LessonResource:
 
 @transaction.atomic
 def lesson_resource_restore(*, resource: LessonResource) -> LessonResource:
-    _require_deleted(resource)
+    require_deleted(resource)
     _require_active_lesson(resource.lesson)
     resource.deleted_at = None
     resource.full_clean()

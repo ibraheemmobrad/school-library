@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from apps.access_codes.models import CODE_LENGTH, AccessCode
 from apps.core.exceptions import ApplicationError
+from apps.core.soft_delete import require_deleted, require_not_deleted
 from apps.library.models import Category, Grade
 from apps.users.models import User
 
@@ -50,8 +51,7 @@ def _validate_expiry(expires_at: datetime | None) -> None:
 
 
 def _require_usable(access_code: AccessCode) -> None:
-    if access_code.deleted_at is not None:
-        raise ApplicationError("already_deleted", "This access code is deleted.")
+    require_not_deleted(access_code)
     if access_code.revoked_at is not None:
         raise ApplicationError("code_revoked", "This access code is revoked.")
 
@@ -124,8 +124,7 @@ def access_code_revoke(*, access_code: AccessCode) -> AccessCode:
 
 @transaction.atomic
 def access_code_delete(*, access_code: AccessCode) -> AccessCode:
-    if access_code.deleted_at is not None:
-        raise ApplicationError("already_deleted", "This access code is already deleted.")
+    require_not_deleted(access_code)
     access_code.deleted_at = timezone.now()
     access_code.save(update_fields=["deleted_at", "updated_at"])
     return access_code
@@ -133,8 +132,7 @@ def access_code_delete(*, access_code: AccessCode) -> AccessCode:
 
 @transaction.atomic
 def access_code_restore(*, access_code: AccessCode) -> AccessCode:
-    if access_code.deleted_at is None:
-        raise ApplicationError("not_deleted", "This access code is not deleted.")
+    require_deleted(access_code)
     access_code.deleted_at = None
     access_code.save(update_fields=["deleted_at", "updated_at"])
     return access_code
