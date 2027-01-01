@@ -2,6 +2,8 @@ from typing import TYPE_CHECKING, Any
 
 from django.contrib.auth.base_user import BaseUserManager
 
+from apps.core.roles import Role
+
 if TYPE_CHECKING:
     from apps.users.models import User
 
@@ -28,4 +30,5 @@ class UserManager(BaseUserManager["User"]):
     ) -> "User":
         extra_fields["is_staff"] = True
         extra_fields["is_superuser"] = True
+        extra_fields.setdefault("role", Role.PRINCIPAL)
         return self._create_user(email, password, **extra_fields)

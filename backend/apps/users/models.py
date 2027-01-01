@@ -3,6 +3,7 @@ from django.contrib.auth.models import PermissionsMixin
 from django.db import models
 
 from apps.core.models import BaseModel
+from apps.core.roles import Role
 from apps.users.managers import UserManager
 
 
@@ -15,6 +16,9 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
 
     email = models.EmailField(unique=True)
     full_name = models.CharField(max_length=150)
+    role = models.CharField(
+        max_length=32, choices=Role.choices, default=Role.VOLUNTEER, db_index=True
+    )
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
@@ -26,6 +30,12 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         ordering = ("full_name",)
+        constraints = (
+            models.CheckConstraint(
+                condition=models.Q(role__in=Role.values),
+                name="user_role_valid",
+            ),
+        )
 
     def __str__(self) -> str:
         return self.email
