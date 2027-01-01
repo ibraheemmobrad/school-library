@@ -1,6 +1,6 @@
 # 0001 — Data model
 
-- Status: Accepted (design agreed before Phase 1; implemented in Phase 1)
+- Status: Accepted; implemented in Phase 1
 - Date: 2026-12-17
 
 ## Context
@@ -104,6 +104,14 @@ erDiagram
     ACCESS_CODE }o--o{ GRADE : "opens"
     ACCESS_CODE }o--o{ CATEGORY : "opens (general only)"
 ```
+
+### Deletion rules (services)
+- A grade cannot be deleted while active categories or active (not revoked) access codes use it.
+- A category cannot be deleted while it has active subcategories or lessons, or while an active
+  access code opens it.
+- Deleting a lesson keeps its resources untouched; selectors hide resources of deleted lessons.
+- Restores require an active parent (category, lesson) and re-check unique names.
+- Users are soft-deleted (`deleted_at` set, `is_active` false); emails stay unique.
 
 ## Alternatives considered
 - **Grade on Lesson** instead of Category: rejected by the product owner; grade belongs to the

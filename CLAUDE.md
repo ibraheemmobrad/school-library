@@ -43,7 +43,12 @@ Tests use `config.settings.test` and need no `.env`.
 backend/
   config/settings/{base,dev,test,prod}.py   all env-specific values from env (config/env.py helpers)
   apps/core/      BaseModel, request-id middleware, JSON logging, /health/, SPA catch-all
-  apps/users/     custom User (email login) — first migration
+  apps/core/roles.py        Role choices + role sets (single source of truth for roles)
+  apps/core/soft_delete.py  require_not_deleted / require_deleted guards for services
+  apps/core/admin.py        SoftDeleteAdmin / ServiceOnlyAdmin (ADR 0006)
+  apps/users/     custom User (email login, role) — first migration
+  apps/library/   Grade, Category (tree), Lesson, LessonResource
+  apps/access_codes/  AccessCode (scope: grades, general categories or full access)
   apps/<domain>/  models.py, services.py (writes), selectors.py (reads), admin.py, api/
   tests/          mirrors apps; factories in tests/factories/
 frontend/src/
@@ -65,6 +70,11 @@ frontend/src/
 - API: `/api/v1/`, plural kebab-case, trailing slash. 201 create, 204 delete, 400 business rule,
   401/403/404, **422 validation**. One paginated list shape and one error shape
   (`{"error": {"code", "message", "details"}}`) from a single exception handler (Phase 2).
+- Errors in services: field/constraint problems raise Django `ValidationError` (from
+  `full_clean`, mapped to 422); business rules raise `ApplicationError(code, message)` (400).
+- Category `path` and inherited `grade` are written only by `apps.library.services`; never
+  update them directly. Factories for Category and AccessCode go through services.
+- Django admin is read-only for content, with Soft delete / Restore actions (ADR 0006).
 - Separate input/output serializers; explicit `permission_classes` on every view.
 - Frontend: TanStack Query with key factories, one API client in `shared/lib`, RHF + Zod,
   shared/ui primitives, no hard-coded strings, logical CSS only (ESLint blocks `ml-`, `left-`, …),
@@ -83,8 +93,9 @@ frontend/src/
 | Issue / view / revoke access codes | ✓ | ✓ | ✓ | ✗ | ✗ |
 | Manage staff accounts (Django admin) | ✓ | ✓ (not the principal's account) | ✗ | ✗ | ✗ |
 
-Roles will live in one module (`apps/core/roles.py`, Phase 1–2) with reusable DRF permission
-classes. Password resets are done by the principal (no email on the free host).
+Roles live in `apps/core/roles.py` (`Role` + role sets such as `CONTENT_MANAGER_ROLES`); new users
+default to `volunteer`, superusers to `principal`. Reusable DRF permission classes come in Phase 2;
+the "assistant principal cannot manage the principal's account" admin rule also lands in Phase 2. Password resets are done by the principal (no email on the free host).
 
 ## Environment notes
 - PythonAnywhere free plan is the production target (Phase 6, `docs/DEPLOY.md`).
