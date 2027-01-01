@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router';
 import type { RouteObject } from 'react-router';
 
-import { RequireSession, SessionRedirect } from '@/features/auth';
+import { CodeEntryPage, RequireSession, SessionRedirect, StaffLoginPage } from '@/features/auth';
 import { paths } from '@/shared/lib/paths';
 
 import { AppLayout } from './layouts/AppLayout';
@@ -16,16 +16,9 @@ export const routes: RouteObject[] = [
     errorElement,
     children: [
       { path: paths.home, element: <SessionRedirect />, errorElement },
-      {
-        path: paths.codeEntry,
-        errorElement,
-        lazy: async () => ({ Component: (await import('@/features/auth')).CodeEntryPage }),
-      },
-      {
-        path: paths.staffLogin,
-        errorElement,
-        lazy: async () => ({ Component: (await import('@/features/auth')).StaffLoginPage }),
-      },
+      // The sign-in pages are where most visits start, so they ship in the main bundle.
+      { path: paths.codeEntry, element: <CodeEntryPage />, errorElement },
+      { path: paths.staffLogin, element: <StaffLoginPage />, errorElement },
       {
         path: paths.library,
         element: (
