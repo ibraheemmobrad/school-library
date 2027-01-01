@@ -94,6 +94,15 @@ describe('layout', () => {
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main-content');
   });
 
+  it('does not move focus for the automatic redirect on first load', async () => {
+    const { user } = renderApp('/');
+    await screen.findByRole('heading', codeEntryHeading);
+
+    await user.tab();
+
+    expect(screen.getByRole('link', { name: 'انتقل إلى المحتوى الرئيسي' })).toHaveFocus();
+  });
+
   it('keeps focus in place on first load and moves it to the new heading after navigation', async () => {
     const { user } = renderApp('/enter');
     const firstHeading = await screen.findByRole('heading', codeEntryHeading);

@@ -1,17 +1,16 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet } from 'react-router';
 
 import { SessionControls } from '@/features/auth';
 import { paths } from '@/shared/lib/paths';
 import { RouteFocusContext } from '@/shared/lib/route-focus';
 import { MAIN_CONTENT_ID, SkipLink } from '@/shared/ui';
 
+import { useHasNavigatedSinceInteraction } from './useHasNavigatedSinceInteraction';
+
 export function AppLayout() {
   const { t } = useTranslation();
-  const location = useLocation();
-  const [initialLocationKey] = useState(location.key);
-  const hasNavigated = location.key !== initialLocationKey;
+  const hasNavigated = useHasNavigatedSinceInteraction();
 
   return (
     <RouteFocusContext value={hasNavigated}>
