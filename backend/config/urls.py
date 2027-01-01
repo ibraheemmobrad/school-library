@@ -11,3 +11,6 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
     re_path(r"^(?!api/|admin/|static/|health/).*$", spa_index, name="spa-index"),
 ]
+
+handler404 = "apps.core.http_errors.not_found"
+handler500 = "apps.core.http_errors.server_error"
