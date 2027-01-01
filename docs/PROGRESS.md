@@ -25,11 +25,12 @@ Resume from here. Decisions: `docs/decisions/`. Commands and conventions: `CLAUD
 - `make deploy-check` clean (HSTS preload warning silenced with reason in prod settings).
 - Docker image builds; container is healthy, runs as `app` user, serves `/health/`, the SPA on
   client routes, and hashed static assets.
+- CI green on GitHub (`ibraheemmobrad/school-library`, branch `main`): backend, frontend and Docker
+  image build jobs.
 
 ## Next
 Phase 1, starting with the roles module and `User.role`, then Grade → Category → Lesson →
 LessonResource → AccessCode, each with services, selectors, admin, factory and tests.
 
 ## Known issues / open items
-- CI has not run yet: the repository has no GitHub remote. Phase 0 is not "done" until CI is green.
 - VoiceOver verification is manual (cannot run in the build environment); axe runs in tests.
