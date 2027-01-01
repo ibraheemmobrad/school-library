@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.users",
     "apps.library",
+    "apps.access_codes",
 ]
 
 MIDDLEWARE = [

@@ -1,3 +1,4 @@
+from tests.factories.access_codes import AccessCodeFactory
 from tests.factories.library import (
     CategoryFactory,
     GradeFactory,
@@ -7,6 +8,7 @@ from tests.factories.library import (
 from tests.factories.users import UserFactory
 
 __all__ = [
+    "AccessCodeFactory",
     "CategoryFactory",
     "GradeFactory",
     "LessonFactory",

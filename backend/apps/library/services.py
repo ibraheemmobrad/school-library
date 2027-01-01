@@ -45,6 +45,8 @@ def grade_delete(*, grade: Grade) -> Grade:
     _require_not_deleted(grade)
     if grade.categories.filter(deleted_at__isnull=True).exists():
         raise ApplicationError("grade_in_use", "Categories still use this grade.")
+    if grade.access_codes.filter(deleted_at__isnull=True, revoked_at__isnull=True).exists():
+        raise ApplicationError("grade_in_use", "Access codes still open this grade.")
     grade.deleted_at = timezone.now()
     grade.save(update_fields=["deleted_at", "updated_at"])
     return grade
@@ -195,6 +197,8 @@ def category_delete(*, category: Category) -> Category:
         raise ApplicationError("category_not_empty", "Delete or move the subcategories first.")
     if category.lessons.filter(deleted_at__isnull=True).exists():
         raise ApplicationError("category_not_empty", "Delete or move the lessons first.")
+    if category.access_codes.filter(deleted_at__isnull=True, revoked_at__isnull=True).exists():
+        raise ApplicationError("category_in_use", "Access codes still open this category.")
     category.deleted_at = timezone.now()
     category.save(update_fields=["deleted_at", "updated_at"])
     return category

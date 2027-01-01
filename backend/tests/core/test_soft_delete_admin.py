@@ -3,6 +3,7 @@ from django.db.models import Model
 from django.test import Client
 
 from tests.factories import (
+    AccessCodeFactory,
     CategoryFactory,
     GradeFactory,
     LessonFactory,
@@ -15,6 +16,7 @@ ADMIN_CASES = [
     pytest.param(CategoryFactory, "/admin/library/category/", id="category"),
     pytest.param(LessonFactory, "/admin/library/lesson/", id="lesson"),
     pytest.param(LessonResourceFactory, "/admin/library/lessonresource/", id="lesson-resource"),
+    pytest.param(AccessCodeFactory, "/admin/access_codes/accesscode/", id="access-code"),
 ]
 
 
