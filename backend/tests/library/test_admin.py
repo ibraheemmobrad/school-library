@@ -2,11 +2,19 @@ import pytest
 from django.db.models import Model
 from django.test import Client
 
-from tests.factories import CategoryFactory, GradeFactory, UserFactory
+from tests.factories import (
+    CategoryFactory,
+    GradeFactory,
+    LessonFactory,
+    LessonResourceFactory,
+    UserFactory,
+)
 
 ADMIN_CASES = [
     pytest.param(GradeFactory, "/admin/library/grade/", id="grade"),
     pytest.param(CategoryFactory, "/admin/library/category/", id="category"),
+    pytest.param(LessonFactory, "/admin/library/lesson/", id="lesson"),
+    pytest.param(LessonResourceFactory, "/admin/library/lessonresource/", id="lesson-resource"),
 ]
 
 

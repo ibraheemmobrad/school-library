@@ -5,7 +5,8 @@ from django.utils import timezone
 
 from apps.core.exceptions import ApplicationError
 from apps.core.models import BaseModel
-from apps.library.models import Category, Grade
+from apps.library.models import Category, Grade, Lesson, LessonResource
+from apps.users.models import User
 
 
 def _require_not_deleted(instance: BaseModel) -> None:
@@ -192,6 +193,8 @@ def category_delete(*, category: Category) -> Category:
     _require_not_deleted(category)
     if category.children.filter(deleted_at__isnull=True).exists():
         raise ApplicationError("category_not_empty", "Delete or move the subcategories first.")
+    if category.lessons.filter(deleted_at__isnull=True).exists():
+        raise ApplicationError("category_not_empty", "Delete or move the lessons first.")
     category.deleted_at = timezone.now()
     category.save(update_fields=["deleted_at", "updated_at"])
     return category
@@ -206,3 +209,157 @@ def category_restore(*, category: Category) -> Category:
     category.full_clean(exclude=["path"])
     category.save(update_fields=["deleted_at", "updated_at"])
     return category
+
+
+# --- Lesson ---
+
+
+def _require_active_category(category: Category) -> None:
+    if category.deleted_at is not None:
+        raise ApplicationError("category_deleted", "The selected category is deleted.")
+
+
+@transaction.atomic
+def lesson_create(
+    *, actor: User, category: Category, title: str, description: str = "", sort_order: int = 0
+) -> Lesson:
+    """Create a draft lesson; publishing is a separate step."""
+    _require_active_category(category)
+    lesson = Lesson(
+        category=category,
+        title=title,
+        description=description,
+        sort_order=sort_order,
+        created_by=actor,
+    )
+    lesson.full_clean()
+    lesson.save()
+    return lesson
+
+
+@transaction.atomic
+def lesson_update(
+    *, lesson: Lesson, category: Category, title: str, description: str, sort_order: int
+) -> Lesson:
+    _require_not_deleted(lesson)
+    _require_active_category(category)
+    lesson.category = category
+    lesson.title = title
+    lesson.description = description
+    lesson.sort_order = sort_order
+    lesson.full_clean()
+    lesson.save()
+    return lesson
+
+
+@transaction.atomic
+def lesson_publish(*, lesson: Lesson) -> Lesson:
+    _require_not_deleted(lesson)
+    if lesson.is_published:
+        raise ApplicationError("already_published", "This lesson is already published.")
+    lesson.is_published = True
+    lesson.published_at = timezone.now()
+    lesson.save(update_fields=["is_published", "published_at", "updated_at"])
+    return lesson
+
+
+@transaction.atomic
+def lesson_unpublish(*, lesson: Lesson) -> Lesson:
+    _require_not_deleted(lesson)
+    if not lesson.is_published:
+        raise ApplicationError("not_published", "This lesson is not published.")
+    lesson.is_published = False
+    lesson.published_at = None
+    lesson.save(update_fields=["is_published", "published_at", "updated_at"])
+    return lesson
+
+
+@transaction.atomic
+def lesson_delete(*, lesson: Lesson) -> Lesson:
+    """Soft delete. Resources are kept as they are; selectors hide them with their lesson."""
+    _require_not_deleted(lesson)
+    lesson.deleted_at = timezone.now()
+    lesson.save(update_fields=["deleted_at", "updated_at"])
+    return lesson
+
+
+@transaction.atomic
+def lesson_restore(*, lesson: Lesson) -> Lesson:
+    _require_deleted(lesson)
+    _require_active_category(lesson.category)
+    lesson.deleted_at = None
+    lesson.full_clean()
+    lesson.save(update_fields=["deleted_at", "updated_at"])
+    return lesson
+
+
+# --- LessonResource ---
+
+
+def _require_active_lesson(lesson: Lesson) -> None:
+    if lesson.deleted_at is not None:
+        raise ApplicationError("lesson_deleted", "The lesson is deleted.")
+
+
+@transaction.atomic
+def lesson_resource_create(
+    *,
+    lesson: Lesson,
+    kind: str,
+    title: str,
+    url: str,
+    duration_seconds: int | None = None,
+    sort_order: int = 0,
+) -> LessonResource:
+    _require_active_lesson(lesson)
+    resource = LessonResource(
+        lesson=lesson,
+        kind=kind,
+        title=title,
+        url=url,
+        duration_seconds=duration_seconds,
+        sort_order=sort_order,
+    )
+    resource.full_clean()
+    resource.save()
+    return resource
+
+
+@transaction.atomic
+def lesson_resource_update(
+    *,
+    resource: LessonResource,
+    kind: str,
+    title: str,
+    url: str,
+    duration_seconds: int | None,
+    sort_order: int,
+) -> LessonResource:
+    _require_not_deleted(resource)
+    _require_active_lesson(resource.lesson)
+    resource.kind = kind
+    resource.title = title
+    resource.url = url
+    resource.duration_seconds = duration_seconds
+    resource.sort_order = sort_order
+    resource.full_clean()
+    resource.save()
+    return resource
+
+
+@transaction.atomic
+def lesson_resource_delete(*, resource: LessonResource) -> LessonResource:
+    _require_not_deleted(resource)
+    resource.deleted_at = timezone.now()
+    resource.save(update_fields=["deleted_at", "updated_at"])
+    return resource
+
+
+@transaction.atomic
+def lesson_resource_restore(*, resource: LessonResource) -> LessonResource:
+    _require_deleted(resource)
+    _require_active_lesson(resource.lesson)
+    resource.deleted_at = None
+    resource.full_clean()
+    resource.save(update_fields=["deleted_at", "updated_at"])
+    return resource

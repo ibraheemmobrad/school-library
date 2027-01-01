@@ -1,3 +1,5 @@
+from django.conf import settings
+from django.core.validators import URLValidator
 from django.db import models
 
 from apps.core.models import BaseModel
@@ -63,3 +65,77 @@ class Category(BaseModel):
     @property
     def is_general(self) -> bool:
         return self.grade_id is None
+
+
+class Lesson(BaseModel):
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, related_name="lessons")
+    title = models.CharField(max_length=200)
+    description = models.TextField(blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=False)
+    published_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_lessons"
+    )
+
+    class Meta:
+        ordering = ("sort_order", "title")
+        indexes = (
+            models.Index(
+                fields=("category", "is_published", "sort_order"),
+                name="lesson_category_published_idx",
+            ),
+        )
+        constraints = (
+            models.UniqueConstraint(
+                fields=("category", "title"),
+                condition=ACTIVE,
+                name="lesson_title_unique_in_category",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(is_published=False) | models.Q(published_at__isnull=False),
+                name="lesson_published_has_date",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class ResourceKind(models.TextChoices):
+    DOCUMENT = "document", "Document"
+    AUDIO_BOOK = "audio_book", "Audio book"
+    VIDEO = "video", "Video"
+    AUDIO_CLIP = "audio_clip", "Audio clip"
+
+
+class LessonResource(BaseModel):
+    """A link to a file hosted outside the platform (e.g. Google Drive). Nothing is uploaded."""
+
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name="resources")
+    kind = models.CharField(max_length=20, choices=ResourceKind.choices)
+    title = models.CharField(max_length=200)
+    # Any host is allowed; only http(s) so links can never run script (javascript:, data:).
+    url = models.URLField(max_length=2000, validators=[URLValidator(schemes=["http", "https"])])
+    duration_seconds = models.PositiveIntegerField(null=True, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ("sort_order", "title")
+        indexes = (models.Index(fields=("lesson", "sort_order"), name="resource_lesson_order_idx"),)
+        constraints = (
+            models.UniqueConstraint(
+                fields=("lesson", "url"), condition=ACTIVE, name="resource_url_unique_in_lesson"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(kind__in=ResourceKind.values), name="resource_kind_valid"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(duration_seconds__isnull=True)
+                | ~models.Q(kind=ResourceKind.DOCUMENT),
+                name="resource_document_has_no_duration",
+            ),
+        )
+
+    def __str__(self) -> str:
+        return self.title
