@@ -9,20 +9,25 @@ export interface ErrorSummaryItem {
 interface ErrorSummaryProps {
   title: string;
   errors: ErrorSummaryItem[];
+  /** Changes on every failed submit (e.g. React Hook Form's `submitCount`). */
+  focusKey: number;
 }
 
 /**
- * Receives focus whenever a submit fails, so screen readers read every problem at once;
- * each item links to its field.
+ * Receives focus after each failed submit (never while the user types), so screen readers read
+ * every problem at once; each item links to its field.
  */
-export function ErrorSummary({ title, errors }: ErrorSummaryProps) {
+export function ErrorSummary({ title, errors, focusKey }: ErrorSummaryProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const hasErrors = errors.length > 0;
 
   useEffect(() => {
-    if (errors.length > 0) {
+    if (focusKey > 0 && hasErrors) {
       containerRef.current?.focus();
     }
-  }, [errors]);
+    // Focus must follow submits only, not every change of the error list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
 
   if (errors.length === 0) {
     return null;

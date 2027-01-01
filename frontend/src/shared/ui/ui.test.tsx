@@ -43,11 +43,15 @@ describe('Field', () => {
 });
 
 describe('ErrorSummary', () => {
-  it('takes focus and moves focus to the field when an item is activated', async () => {
+  it('takes focus after a submit and moves focus to the field when an item is activated', async () => {
     const user = userEvent.setup();
     render(
       <>
-        <ErrorSummary title="يوجد خطأ" errors={[{ fieldId: 'code', message: 'الرمز مطلوب' }]} />
+        <ErrorSummary
+          title="يوجد خطأ"
+          errors={[{ fieldId: 'code', message: 'الرمز مطلوب' }]}
+          focusKey={1}
+        />
         <label htmlFor="code">الرمز</label>
         <input id="code" />
       </>,
@@ -60,8 +64,18 @@ describe('ErrorSummary', () => {
     expect(screen.getByRole('textbox', { name: 'الرمز' })).toHaveFocus();
   });
 
+  it('does not steal focus when errors change between submits', () => {
+    const errors = [{ fieldId: 'code', message: 'الرمز مطلوب' }];
+    const { rerender } = render(<ErrorSummary title="يوجد خطأ" errors={errors} focusKey={1} />);
+    screen.getByRole('heading').parentElement?.blur();
+
+    rerender(<ErrorSummary title="يوجد خطأ" errors={[...errors]} focusKey={1} />);
+
+    expect(screen.getByRole('heading').parentElement).not.toHaveFocus();
+  });
+
   it('renders nothing without errors', () => {
-    const { container } = render(<ErrorSummary title="يوجد خطأ" errors={[]} />);
+    const { container } = render(<ErrorSummary title="يوجد خطأ" errors={[]} focusKey={0} />);
 
     expect(container).toBeEmptyDOMElement();
   });
