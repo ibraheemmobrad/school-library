@@ -1,6 +1,9 @@
+from typing import Any
+
 import factory
 
-from apps.library.models import Grade
+from apps.library.models import Category, Grade
+from apps.library.services import category_create
 
 
 class GradeFactory(factory.django.DjangoModelFactory):
@@ -9,3 +12,20 @@ class GradeFactory(factory.django.DjangoModelFactory):
 
     name = factory.Sequence(lambda number: f"الصف {number}")
     sort_order = factory.Sequence(lambda number: number)
+
+
+class CategoryFactory(factory.django.DjangoModelFactory):
+    """Creates categories through the service so `path` and inherited grade stay consistent."""
+
+    class Meta:
+        model = Category
+
+    name = factory.Sequence(lambda number: f"تصنيف {number}")
+    parent = None
+    grade = None
+    description = ""
+    sort_order = 0
+
+    @classmethod
+    def _create(cls, model_class: type[Category], *args: Any, **kwargs: Any) -> Category:
+        return category_create(**kwargs)
